@@ -97,7 +97,7 @@ const format = require("./_lib/format");
 const { fotoErlaubt, FOTO_GESPERRT_TEXT } = require("./_lib/free-tier");
 const { MAX_PROMPT_ZEICHEN } = require("./_lib/grenzen");
 const { deckelErlaubt, deckelBuchen } = require("./_lib/kosten-deckel");
-const { logFalError, mediaLifecycleHeaders } = require("./_lib/fal-queue");
+const { logFalError, mediaLifecycleHeaders, VERIFY_LLM, VERIFY_MAX_TOKENS } = require("./_lib/fal-queue");
 
 // BUGFIX (Sammel-Runde 16.09.2026, live gefunden: "fal.ai 403 User is locked. Reason: TOP_UP").
 // Bisher landete JEDER rohe fal.ai-Fehlertext (Status + bis zu 200 Zeichen Rohtext, z.B. genau
@@ -190,8 +190,9 @@ module.exports = async (req, res) => {
     // sie trotz max_tokens 1200 teils mitten im JSON abgeschnitten wurde. gemini-2.5-pro war beidfach
     // konsistent, knapp genug für das Tokenbudget UND hat den vom Nutzer visuell bestätigten
     // Mund-Verstoß korrekt erkannt (mouths_ok: false bei beiden Kandidaten) – daher jetzt neuer Default.
-    const ALLOWED_VERIFY_MODELS = ["google/gemini-2.5-flash", "google/gemini-2.5-pro", "anthropic/claude-sonnet-4.5"];
-    const verifyModel = ALLOWED_VERIFY_MODELS.includes(body.verifyModel) ? body.verifyModel : "google/gemini-2.5-pro";
+    // FIX 20.12.2026: gemini-2.5-* gibt es bei OpenRouter nicht mehr -- Default aus fal-queue.js (VERIFY_LLM).
+    const ALLOWED_VERIFY_MODELS = [VERIFY_LLM, "google/gemini-3-flash-preview", "anthropic/claude-sonnet-4.6"];
+    const verifyModel = ALLOWED_VERIFY_MODELS.includes(body.verifyModel) ? body.verifyModel : VERIFY_LLM;
     try {
       const resp = await fetchFalWithRetry("https://fal.run/openrouter/router/vision", {
         method: "POST",
@@ -224,7 +225,7 @@ module.exports = async (req, res) => {
           // antworten. max_tokens von 600 auf 1200 erhöht (siehe Bugfix-Kommentar oben) – auch bei
           // ausführlicherer Begründung bleibt so garantiert Platz für das abschließende JSON.
           reasoning: true,
-          max_tokens: 1200,
+          max_tokens: VERIFY_MAX_TOKENS,
         }),
       });
       if (!resp.ok) {

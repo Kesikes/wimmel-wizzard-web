@@ -15,6 +15,12 @@
 // Kandidaten fehl). Laeuft daher bewusst SYNCHRON ueber den direkten fal.run-Endpunkt, genau wie der
 // bestehende, produktive Verify-Aufruf in api/fal-proxy.js das für dieses Modell schon immer tut.
 const VERIFY_MODEL = "openrouter/router/vision";
+// FIX (20.12.2026, live gefunden: Foto-Figuren und Pruefungen scheiterten mit fal.ai 422
+// "google/gemini-2.5-pro is no longer available on OpenRouter"). Das Pruef-/Beschreibungsmodell steht
+// jetzt EINMAL hier und wird von fal-proxy.js mitbenutzt. Nachfolger der Pro-Reihe; max_tokens
+// angehoben, weil die Denk-Tokens der 3er-Modelle ins Budget zaehlen (sonst abgeschnittenes JSON).
+const VERIFY_LLM = "google/gemini-3.1-pro-preview";
+const VERIFY_MAX_TOKENS = 3000;
 
 const { sendMailWithCooldown } = require("./mail");
 const { deckelBuchen } = require("./kosten-deckel");
@@ -169,10 +175,10 @@ async function callFalVerifySync(imageUrls, prompt, FAL_KEY) {
       image_urls: urls,
       prompt,
       system_prompt: "You are a meticulous visual QA checker for a children's illustration style guide. Carefully scan the ENTIRE image before answering. You may add reasoning before the JSON, but keep it to brief keywords or short phrases only — the JSON object itself must always fit within your response and be the very last thing in your answer, with no markdown formatting.",
-      model: "google/gemini-2.5-pro",
+      model: VERIFY_LLM,
       temperature: 0,
       reasoning: true,
-      max_tokens: 1200,
+      max_tokens: VERIFY_MAX_TOKENS,
     }),
   });
   if (!resp.ok) {
@@ -440,6 +446,7 @@ function isGoodEnough(severity) {
 }
 
 module.exports = {
+  VERIFY_LLM, VERIFY_MAX_TOKENS,
   VERIFY_MODEL, falHeaders, falBaseAppId, mediaLifecycleHeaders, MEDIA_TTL_SECONDS,
   submitFalQueue, falQueueStatus, falQueueResult, callFalVerifySync,
   countViolations, compareSeverity, isGoodEnough, VIOLATION_SEVERITY, DEPTH_MIN_RATIO, SCALE_MIN_FIT, MOUTHS_MAX_OF_TEN,
