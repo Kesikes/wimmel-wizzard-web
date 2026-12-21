@@ -489,7 +489,10 @@ function szenenStandSatz(context) {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 800,
+        // GEAENDERT (21.12.2026, Live-Test Torbole): bei "fuell den Rest mit eigenen Einfaellen auf" kam
+        // eine LEERE Antwort zurueck (reply "", kein tool_call) -- die add_scene-Liste passte nicht in
+        // 800 Tokens und wurde abgeschnitten. Jetzt 3000.
+        max_tokens: 3000,
         // Hinweis: "temperature" wird von diesem Modell nicht akzeptiert (führt zu 400 invalid_request_error) – bewusst weggelassen.
         system,
         messages: cleanMessages,
@@ -510,6 +513,7 @@ function szenenStandSatz(context) {
       if (block.type === "text") reply += block.text;
       else if (block.type === "tool_use") tool_call = { name: block.name, input: block.input };
     }
+    if (!reply.trim() && !tool_call) console.error("[CLAUDE_LEER] mode=" + mode + " stop_reason=" + (data.stop_reason || "?") + " usage=" + JSON.stringify(data.usage || {}));
     await deckelBuchen("claude", 1);
     res.status(200).json({ reply: reply.trim(), tool_call });
   } catch (e) {
