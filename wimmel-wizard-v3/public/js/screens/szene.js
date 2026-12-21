@@ -1345,7 +1345,9 @@ Screens.zaubern = {
     // beide muessen dieselben drei Dinge tun (Job-Merker leeren, Bild in den AppState legen, zum
     // Ergebnis wechseln), und der Merker MUSS vor dem Wechsel weg sein, sonst wuerde ein Reload auf
     // dem Ergebnis-Screen spaeter erneut versuchen, einen laengst fertigen Job fortzusetzen.
-    function finishSceneResult(result, title) {
+    // FIX (21.12.2026, Live-Test Torbole: "heroSpecs is not defined"): heroSpecs lebt nur in
+    // runGeneration(); die Helden-IDs kommen jetzt als Parameter (beim Fortsetzen nach Neuladen leer).
+    function finishSceneResult(result, title, heldenIds) {
       // NEU (17.09.2026, D3): erst bei ERFOLG sperren, nicht schon bei der Auswahl -- ein
       // abgebrochener Versuch soll die Situationen nicht verbrauchen. Die Liste wird gedeckelt,
       // damit sie bei vielen Bildern nicht unbegrenzt waechst (ein Buch hat hoechstens eine
@@ -1380,7 +1382,7 @@ Screens.zaubern = {
         violations: result.best.violations, verify: result.best.verify, candidates: result.candidates,
         richter: result.richter || null, quelle: result.quelle || null, heldenInfo: result.heldenInfo || null,
         abgelehnt: result.abgelehnt || null, angebot: result.angebot || null,
-        heldenIds: heroSpecs.map((x) => x.id), // C3.2 Teil 1: fuer die Rotation der naechsten Bilder
+        heldenIds: Array.isArray(heldenIds) ? heldenIds : [], // C3.2 Teil 1: fuer die Rotation der naechsten Bilder
         // NEU (23.09.2026): kein Kandidat hat bestanden -- das Bild wird trotzdem angeboten, und
         // der naechste Durchgang ist kostenlos (siehe addImage() in state.js).
         notloesung: !!(result && result.notloesung)
@@ -1419,7 +1421,7 @@ Screens.zaubern = {
       });
       abfragen().then((result) => {
         schritteAusStand(result && result.candidates);
-        finishSceneResult(result, pending.title || AppState.data.sceneTheme);
+        finishSceneResult(result, pending.title || AppState.data.sceneTheme, pending.heldenIds || []);
       }).catch((e) => {
         // Haeufigster echter Fall hier: der Job-Datensatz ist abgelaufen (1 Stunde Gueltigkeit, siehe
         // JOB_TTL_SECONDS in api/scene-job-start.js) -- dann ist Fortsetzen nicht mehr moeglich und
@@ -1576,7 +1578,7 @@ Screens.zaubern = {
         // finishSceneResult() (oben), damit Neustart und Fortsetzen nicht auseinanderlaufen koennen.
         // title weiterhin aus sNow statt s -- bei sceneWay 2 (Chat) war s.sceneTheme beim ersten
         // Render dieses Screens noch leer, sceneTheme wird erst durch finalizeChatScene() gesetzt.
-        finishSceneResult(result, sNow.sceneTheme);
+        finishSceneResult(result, sNow.sceneTheme, heroSpecs.map((x) => x.id));
       } catch (e) {
         // NEU (17.09.2026, Punkt 0): Merker auch im Fehlerfall leeren, sonst wuerde der naechste
         // Aufruf dieses Screens versuchen, einen abgebrochenen Job fortzusetzen.
