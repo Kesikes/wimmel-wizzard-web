@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
       // kvTryLock() in _lib/kv.js. Ohne Sperre wird einfach der gespeicherte Stand
       // zurueckgegeben, der naechste Poll rechnet weiter.
       const sperre = "charjob:" + jobId + ":lock";
-      if (await kvTryLock(sperre, 90)) {
+      if (await kvTryLock(sperre, 300)) { // 21.12.2026: 300 = maxDuration (vercel.json), sonst ueberholt ein zweiter Poll den noch laufenden Durchlauf
         try {
           const frisch = await kvGetJson("charjob:" + jobId);
           job = frisch || job;

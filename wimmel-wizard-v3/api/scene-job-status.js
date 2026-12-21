@@ -65,7 +65,7 @@ module.exports = async (req, res) => {
       // laenger als ein normaler Durchlauf, kurz genug, dass ein abgestuerzter Durchlauf den Job
       // nicht dauerhaft blockiert.
       const sperre = "scenejob:" + jobId + ":lock";
-      if (await kvTryLock(sperre, 90)) {
+      if (await kvTryLock(sperre, 300)) { // 21.12.2026: 300 = maxDuration (vercel.json), sonst ueberholt ein zweiter Poll den noch laufenden Durchlauf
         try {
           const frisch = await kvGetJson("scenejob:" + jobId);
           job = await advanceSceneJob(frisch || job, { FAL_KEY, ANTHROPIC_KEY });
